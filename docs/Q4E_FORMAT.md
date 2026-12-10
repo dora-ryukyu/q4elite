@@ -12,10 +12,10 @@ Vision (`model.visual.*`) and MTP (`mtp.*`) tensors are omitted during conversio
 
 | File | Contents | Residency on 16 GB Android Device | Approx. Size (`Qwen4-35B-A3B`) |
 |---|---|---|---:|
-| `qwen4_backbone.q4e` | All dense projections (GDN 30L, QSA 10L + indexer, Layer 1 PLE projections/conv/norms), 4-stream Hyper-Connections, routers (`mlp.gate`), shared experts, `lm_head` | Pinned in RAM / `rpcmem` DMA-BUF | **~1.4 GB** |
-| `qwen4_experts.q4e` | All 40 × 256 = 10,240 routed MoE experts in Bit-Sliced HOBBIT `Q4_0` | Hot ~45–50% in RAM/NPU S3-FIFO cache (~7.5–8.0 GB); full file on UFS 4.1 | **~17.3 GiB** (`1,769,472 B` / expert) |
-| `qwen4_engram.q4e` | Layer 1 PLE N-gram table (`128` shards concatenated) + exact `int64` hash metadata | UFS 4.1 `O_DIRECT` + 128 MB Zipf RAM LRU cache | **~21.1 GB** (`Q8_ROW128`) or **~41.0 GB** (`BF16`) |
-| `qwen4_embed.q4e` | `model.language_model.embed_tokens.weight` (`248,320 × 2048`) | UFS 4.1 `O_DIRECT` + 16 MB hot-token RAM cache | **~0.52 GB** (`Q8_0`) |
+| `qwen4_backbone.q4e` | All dense projections (GDN 30L, QSA 10L + indexer, Layer 1 PLE projections/conv/norms), 4-stream Hyper-Connections, routers (`mlp.gate`), shared experts, `lm_head` | Pinned in RAM / `rpcmem` DMA-BUF | **~1.83 GB** (`Q4_0` dense) / **~2.55 GB** (`Q8_0` dense) |
+| `qwen4_experts.q4e` | All 40 × 256 = 10,240 routed MoE experts in Bit-Sliced HOBBIT `Q4_0` | Hot ~45–50% in RAM/NPU S3-FIFO cache (~7.5–8.0 GB); full file on UFS 4.1 | **~18.12 GB** (`16.88 GiB`, `1,769,472 B` / expert) |
+| `qwen4_engram.q4e` | Layer 1 PLE N-gram table (`128` shards concatenated) + exact `int64` hash metadata | UFS 4.1 `O_DIRECT` + 128 MB Zipf RAM LRU cache | **~21.76 GB** (`20.27 GiB`, `Q8_ROW128`) or **~41.0 GB** (`BF16`) |
+| `qwen4_embed.q4e` | `model.language_model.embed_tokens.weight` (`248,320 × 2048`) | UFS 4.1 `O_DIRECT` + 16 MB hot-token RAM cache | **~0.51 GB** (`0.48 GiB`, `Q8_ROW`) |
 
 ---
 

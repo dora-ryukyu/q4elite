@@ -1,5 +1,7 @@
 # q4elite Chat (Android APK)
 
+> **Note:** This Android app is a quick, rough prototype built for personal on-device testing, and its UI is currently **Japanese-only**. The underlying `q4elite` engine, CLI, and OpenAI-compatible HTTP server are language-agnostic.
+
 A WebView chat UI around the native `q4elite` engine. The engine is packaged as
 `lib/arm64-v8a/libq4elite_jni.so` (+ `libq4e_htp_skel.so`) and runs in-process via JNI
 with `<uses-native-library android:name="libcdsprpc.so" android:required="false" />`,

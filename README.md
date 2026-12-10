@@ -2,6 +2,8 @@
 
 # q4elite
 
+**English** | [日本語](README.ja.md)
+
 Architecture-native C++20 inference engine, `.q4e` streaming quantizer, Hexagon HTP v79 NPU backend, and standalone Android chat app for running **Qwen/Qwen4-35B-A3B** (text-only profile) locally on non-root Android smartphones.
 
 ---
@@ -17,7 +19,27 @@ Architecture-native C++20 inference engine, `.q4e` streaming quantizer, Hexagon 
   - **Hexagon HTP v79** (`engine/npu_htp_v79/`): FastRPC Unsigned PD + 128B HVX kernels (`libq4e_htp_skel.so`) with 8 MB VTCM scratchpad and zero-copy `rpcmem` DMA-BUF slots, automatically falling back to CPU when CDSP Unsigned PD is unavailable.
   - **Oryon ARMv8.7-A CPU** (`engine/cpu_oryon/`): Hand-tuned NEON + `asimddp` (`SDOT`) + `i8mm` (`SMMLA`) + `fp16` kernels with Prime/Perf core affinity and hybrid spin-wait thread pool.
 - **Out-of-Core MoE Scheduling**: Two-tier S3-FIFO expert cache (CDSP DMA-mapped hot tier + host RAM tier), bypass DMA slots for cold reads, Strata-style expert-centric prefill, Layer $L+1$ lookahead prefetch, and optional N-gram (`--speculative-ngram`) or native MTP (`--speculative-mtp`) speculative decoding.
-- **CLI, OpenAI-Compatible API & Android App**: Interactive REPL (`--chat`), local HTTP SSE server (`/v1/chat/completions`, `/v1/models`, `/health`), and a Gradle-free Android WebView APK (`app/`) running the engine in-process via JNI.
+- **CLI, OpenAI-Compatible API & Android App**: Interactive REPL (`--chat`), local HTTP SSE server (`/v1/chat/completions`, `/v1/models`, `/health`), and a Gradle-free Android WebView APK (`app/`) running the engine in-process via JNI. *(Note: `app/` is a quick, rough prototype built for personal on-device testing and its UI is currently **Japanese-only**; the underlying engine, CLI, and HTTP API are language-agnostic.)*
+
+---
+
+## Model Sizes & Storage Requirements
+
+| Artifact / File | Role & Residency | Size (`Qwen4-35B-A3B`) |
+|---|---|---:|
+| `Qwen/Qwen4-35B-A3B-FP8` (33 shards) | Upstream HF checkpoint (host PC only during conversion; can be deleted afterward) | **~60.2 GB** (`56.0 GiB`) |
+| `qwen4_backbone.q4e` | **Required.** Dense layers, routers, shared experts, `lm_head` (pinned in RAM) | **~1.83 GB** (`1.70 GiB`, default `--dense-quant q4_0`) / **~2.55 GB** (`2.37 GiB`, `q8_0`) |
+| `qwen4_experts.q4e` | **Required.** 10,240 routed MoE experts in HOBBIT 2+2-bit `Q4_0` (UFS `O_DIRECT` + S3-FIFO RAM/NPU cache) | **~18.12 GB** (`16.88 GiB`) |
+| `qwen4_engram.q4e` | **Required.** Layer 1 PLE N-gram table (UFS `O_DIRECT` + 128 MB LRU) | **~21.76 GB** (`20.27 GiB`, default `Q8_ROW128`) / ~41.0 GB (`38.2 GiB`, `bf16`) |
+| `qwen4_embed.q4e` | **Required.** Token embeddings (`248,320 × 2048`, `Q8_ROW`; UFS `O_DIRECT` + 16 MB cache) | **~0.51 GB** (`0.48 GiB`) |
+| Tokenizer & config metadata | **Required.** `tiktoken.model`, `config.json`, `tokenizer_config.json`, `manifest.json` | **~4.8 MB** |
+| **Total on Android device (required 4-file bundle)** | Minimum files needed to run inference | **~42.2–42.9 GB** (`39.3–40.0 GiB`) |
+| `qwen4_backbone_q6.q4e` *(optional)* | Replaces `q8_0` backbone via `tools/make_q6_backbone.py` (saves ~571 MB vs `q8_0`) | **~1.98 GB** (`1.84 GiB`) |
+| `qwen4_mtp.q4e` *(optional)* | Native MTP draft head via `tools/make_mtp_head.py` (for `--speculative-mtp`) | **+0.80 GB** (`+0.74 GiB`) |
+| `dist/q4elite-chat.apk` *(optional)* | Standalone Android WebView APK (model weights are pushed separately, not bundled) | **~1.8 MB** |
+
+- **Host PC peak disk space during conversion**: Expect **~103 GB (~96 GiB)** free disk while holding both the FP8 checkpoint and the `.q4e` output simultaneously (conversion itself streams tensor-by-tensor under **~2 GB** host RAM).
+- **On-device RAM**: **12–16 GB RAM** is recommended (`qwen4_backbone.q4e` ~1.8–2.5 GB + Engram/embed caches + configurable `--expert-cache-mb`, e.g., `2048`–`6144` MB depending on available memory).
 
 ---
 
@@ -83,10 +105,10 @@ Architecture-native C++20 inference engine, `.q4e` streaming quantizer, Hexagon 
 ### 1. Download & Convert `Qwen/Qwen4-35B-A3B-FP8`
 
 ```powershell
-# Download checkpoint shards (~57 GB)
+# Download checkpoint shards (~60.2 GB / 56.0 GiB)
 python tools/q4e_quantizer/download_qwen4.py --out-dir models/Qwen4-35B-A3B-FP8
 
-# Streaming convert to .q4e (~43 GB total; runs under ~2 GB host RAM)
+# Streaming convert to .q4e (~42.2-42.9 GB / 39.3-40.0 GiB total; runs under ~2 GB host RAM)
 python tools/q4e_quantizer/convert_qwen4.py `
   --model-dir models/Qwen4-35B-A3B-FP8 `
   --out-dir models/qwen4_35b_a3b_q4e
@@ -141,12 +163,13 @@ cd /data/local/tmp/q4elite
 ./q4elite --model-dir ./model --backend hybrid --threads 6 --io-threads 4 --expert-cache-mb 2048 --serve 8080
 ```
 
-Or install `dist/q4elite-chat.apk` on your device — see [app/README.md](app/README.md) for APK installation, SELinux external storage fallback (`/sdcard/Android/data/com.q4elite.chat/files/model`), and UI controls.
+Or install `dist/q4elite-chat.apk` on your device — see [app/README.md](app/README.md) for APK installation, SELinux external storage fallback (`/sdcard/Android/data/com.q4elite.chat/files/model`), and UI controls. Note that the Android app is a quick, rough prototype built for personal testing and its UI is currently **Japanese-only** (the `q4elite` engine, CLI, and HTTP server are language-agnostic).
 
 ---
 
 ## Documentation
 
+- [日本語 README](README.ja.md)
 - [Architecture Specification](docs/ARCHITECTURE.md)
 - [`.q4e` Binary Format v1 Specification](docs/Q4E_FORMAT.md)
 - [Phase 9: Native MTP Self-Speculative Decoding](docs/PHASE9_MTP.md)
