@@ -1,0 +1,57 @@
+#include "AEEStdDef.idl"
+#include "remote.idl"
+
+interface q4e_htp : remote_handle64 {
+    AEEResult init_session(in long num_threads,
+                           in unsigned long vtcm_req_bytes,
+                           rout unsigned long out_vtcm_bytes,
+                           rout unsigned long out_hvx_count);
+
+    AEEResult close_session();
+
+    AEEResult selftest(in unsigned long seed,
+                       rout unsigned long out_checksum,
+                       rout unsigned long out_arch_ver);
+
+    AEEResult cache_invalidate_va(in uint64 dsp_va,
+                                  in unsigned long size_bytes);
+
+    AEEResult matvec_q8_0_va(in uint64 w_dsp_va,
+                             in unsigned long rows,
+                             in unsigned long cols,
+                             in sequence<octet> x_q8,
+                             in sequence<float> x_d,
+                             rout sequence<float> y);
+
+    AEEResult matvec_q4_0_va(in uint64 w_dsp_va,
+                             in unsigned long rows,
+                             in unsigned long cols,
+                             in sequence<octet> x_q8,
+                             in sequence<float> x_d,
+                             rout sequence<float> y);
+
+    AEEResult expert_swiglu_va(in uint64 exp_dsp_va,
+                               in unsigned long slice0_bytes,
+                               in unsigned long total_blocks,
+                               in unsigned long gate_blocks,
+                               in unsigned long up_blocks,
+                               in unsigned long down_blocks,
+                               in unsigned long hidden,
+                               in unsigned long d_ff,
+                               in long is_2bit,
+                               in sequence<float> x_f32,
+                               rout sequence<float> y_f32);
+
+    AEEResult experts_swiglu_batch_va(in sequence<uint64> exp_dsp_vas,
+                                      in sequence<float> router_weights,
+                                      in sequence<long> is_2bit_flags,
+                                      in unsigned long slice0_bytes,
+                                      in unsigned long total_blocks,
+                                      in unsigned long gate_blocks,
+                                      in unsigned long up_blocks,
+                                      in unsigned long down_blocks,
+                                      in unsigned long hidden,
+                                      in unsigned long d_ff,
+                                      in sequence<float> x_f32,
+                                      rout sequence<float> y_accum_f32);
+};

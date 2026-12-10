@@ -1,0 +1,15 @@
+build/
+logs/
+docs/upstream_refs/
+*.tmp
+*.q4e
+__pycache__/
+.venv/
+models/
+dist/
+*.pyc
+*.apk
+*.apk.idsig
+*.keystore
+.DS_Store
+Thumbs.db

@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>q4elite Chat</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel2: #1e222b;
+    --text: #e6e9ee;
+    --muted: #8b93a1;
+    --accent: #5b8cff;
+    --ok: #43d17c;
+    --warn: #f0b429;
+    --user: #24344f;
+    --assistant: #1b1f27;
+    --border: #2a2f3a;
+    --danger: #ff6b6b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+  header { display: flex; align-items: center; gap: 6px; padding: 10px 10px;
+    padding-top: calc(10px + env(safe-area-inset-top)); background: var(--panel);
+    border-bottom: 1px solid var(--border); flex-wrap: nowrap; }
+  header .title { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  header .spacer { flex: 1; min-width: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--danger); }
+  .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 6px 9px; font-size: 12px; white-space: nowrap; cursor: pointer; }
+  .btn:active { background: #2a3040; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.on { background: #26395f; border-color: var(--accent); color: #cfe0ff; }
+  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+  .btn:disabled { opacity: .45; }
+  #meta { padding: 6px 10px; font-size: 11px; color: var(--muted);
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+  .meta-chip { display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 6px; background: var(--panel2);
+    border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .meta-chip.ok { border-color: #255a3b; background: #14261c; color: #8be8b1; }
+  .meta-chip.warn { border-color: #5a4618; background: #261f10; color: #f5cd70; }
+  .meta-chip.path { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #banner { display: none; padding: 10px 12px; font-size: 12px; background: #3a1d1d;
+    color: #ffd0d0; border-bottom: 1px solid #5a2a2a; line-height: 1.5; }
+  #banner .banner-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #banner pre { background: rgba(0,0,0,.35); padding: 6px 8px; border-radius: 7px;
+    font-size: 10.5px; margin: 6px 0 0; white-space: pre-wrap; word-break: break-all; }
+  #messages { flex: 1; overflow-y: auto; padding: 12px; display: flex;
+    flex-direction: column; gap: 10px; }
+  .msg { max-width: 90%; padding: 10px 12px; border-radius: 14px; line-height: 1.55;
+    font-size: 15px; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--user); border-bottom-right-radius: 4px;
+    white-space: pre-wrap; }
+  .msg.assistant { align-self: flex-start; background: var(--assistant);
+    border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg.system { align-self: center; background: #2a1d1d; color: #ffb4b4; font-size: 13px;
+    border: 1px solid #5a2a2a; }
+  .msg .who { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .msg .body { white-space: normal; }
+  .msg.user .body { white-space: pre-wrap; }
+  .txt-seg { white-space: pre-wrap; }
+  .inline-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 13px; background: #10131a; border: 1px solid var(--border);
+    border-radius: 5px; padding: 1px 5px; }
+  .code-block { margin: 8px 0; border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; background: #0b0d11; }
+  .code-head { display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 10px; background: #141821; border-bottom: 1px solid var(--border);
+    font-size: 11px; color: var(--muted); }
+  .code-block pre { margin: 0; padding: 10px; overflow-x: auto; font-size: 12.5px;
+    line-height: 1.45; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    white-space: pre; }
+  details.think-block { margin: 0 0 8px; border: 1px solid var(--border); border-radius: 10px;
+    background: #131720; padding: 6px 10px; }
+  details.think-block summary { cursor: pointer; font-size: 12px; color: var(--muted);
+    user-select: none; }
+  details.think-block .think-body { margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid var(--border); font-size: 12.5px; color: #b5bdc9;
+    white-space: pre-wrap; line-height: 1.5; }
+  .err-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .msg-stats { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border);
+    font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+  .msg-stats .st-row { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+  .msg-stats .st-tag { color: #b8c2d1; }
+  .msg-stats .st-tag.warn { color: var(--warn); }
+  .msg-stats .st-tag.bad { color: var(--danger); }
+  .cursor::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  footer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    background: var(--panel); border-top: 1px solid var(--border); }
+  #composer { display: flex; gap: 8px; align-items: flex-end; }
+  #input { flex: 1; resize: none; max-height: 140px; min-height: 42px; padding: 10px 12px;
+    border-radius: 12px; border: 1px solid var(--border); background: var(--panel2);
+    color: var(--text); font-size: 15px; font-family: inherit; outline: none; }
+  #stats { font-size: 11px; color: var(--muted); padding: 4px 2px 0; min-height: 15px; line-height: 1.45; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none;
+    align-items: flex-end; z-index: 20; }
+  .modal.open { display: flex; }
+  .sheet { width: 100%; max-height: 88dvh; overflow-y: auto; background: var(--panel);
+    border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet h2 { margin: 0 0 12px; font-size: 16px; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 9px 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+    font-size: 14px; }
+  .row { display: flex; gap: 10px; }
+  .row .field { flex: 1; }
+  .quick-paths { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  pre.log { background: #0b0d11; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; font-size: 11px; max-height: 60dvh; overflow: auto;
+    white-space: pre-wrap; word-break: break-all; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; margin-bottom: 10px; line-height: 1.45; }
+  #restartingOverlay { position: fixed; inset: 0; background: rgba(15,17,21,.78);
+    display: none; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+  #restartingOverlay.open { display: flex; }
+  .overlay-card { background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; text-align: center; max-width: 320px; }
+  .overlay-card .ov-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+  .overlay-card .ov-msg { font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="dot"></div>
+  <div class="title">q4elite Chat</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btnThink" title="Thinking ON/OFF">思考: OFF</button>
+  <button class="btn" id="btnLog">ログ</button>
+  <button class="btn" id="btnClear">消去</button>
+  <button class="btn" id="btnSettings">設定</button>
+</header>
+<div id="meta">…</div>
+<div id="banner"></div>
+<div id="messages"></div>
+<footer>
+  <div id="composer">
+    <textarea id="input" rows="1" placeholder="メッセージを入力…"></textarea>
+    <button class="btn primary" id="btnSend">送信</button>
+    <button class="btn" id="btnStop" style="display:none">停止</button>
+  </div>
+  <div id="stats"></div>
+</footer>
+
+<div class="modal" id="settingsModal">
+  <div class="sheet">
+    <h2>設定</h2>
+    <div class="field">
+      <label>モデルディレクトリ</label>
+      <input id="setModelDir" spellcheck="false">
+      <div class="quick-paths" id="quickPaths"></div>
+      <div class="hint" id="setModelHint"></div>
+    </div>
+    <div class="field">
+      <label>バックボーン (--backbone-file)</label>
+      <select id="setBackbone"></select>
+      <div class="hint" id="setBackboneHint">モデルディレクトリ内の配置状況を表示します。</div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>バックエンド</label>
+        <select id="setBackend">
+          <option value="hybrid">hybrid (CPU+NPU)</option>
+          <option value="cpu">cpu</option>
+          <option value="npu">npu</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>スレッド</label>
+        <input id="setThreads" type="number" min="1" max="8">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>MTP ドラフト数 K</label>
+        <select id="setMtp">
+          <option value="0">0 (off・既定)</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>temperature</label>
+        <input id="setTemp" type="number" step="0.1" min="0" max="2">
+      </div>
+    </div>
+    <div class="hint">MTP は長文・コード向けの任意機能です（短文チャットは 0 推奨、temperature=0 かつ qwen4_mtp.q4e 配置時のみ有効）。</div>
+    <div class="field">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <label style="margin:0">エキスパートキャッシュ: <strong id="setCacheVal" style="color:var(--text)">自動</strong></label>
+        <label style="margin:0;display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
+          <input id="setCacheAuto" type="checkbox" style="width:auto;margin:0">自動
+        </label>
+      </div>
+      <input id="setCacheSlider" type="range" min="0" max="10" step="1" value="6" style="padding:0">
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:2px">
+        <span>0 GB</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10 GB</span>
+      </div>
+      <div class="hint" id="setCacheHint">空き RAM に応じて調整します（0=キャッシュなし、高すぎると OS に終了される場合があります）。</div>
+    </div>
+    <div class="field">
+      <label>最大トークン (1〜65536)</label>
+      <input id="setMaxTokens" type="number" min="1" max="65536">
+    </div>
+    <div class="hint">エンジン設定（パス・バックボーン・バックエンド・スレッド・MTP・キャッシュ）を変更した場合のみ再起動します。会話履歴は保持されます。</div>
+    <button class="btn primary" id="btnSaveSettings" style="width:100%">保存</button>
+  </div>
+</div>
+
+<div class="modal" id="logModal">
+  <div class="sheet">
+    <h2>エンジンログ</h2>
+    <pre class="log" id="logText">…</pre>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn" id="btnRefreshLog" style="flex:1">更新</button>
+      <button class="btn" id="btnCopyLog" style="flex:1">コピー</button>
+      <button class="btn primary" id="btnCloseLog" style="flex:1">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="restartingOverlay">
+  <div class="overlay-card">
+    <div class="ov-title">エンジン再起動中…</div>
+    <div class="ov-msg" id="overlayMsg">モデルを読み込んでいます（数十秒かかります）。会話履歴は保持されます。</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const API = "http://127.0.0.1:8080/v1/chat/completions";
+  const BACKBONE_OPTIONS = [
+    { file: "qwen4_backbone.q4e", label: "qwen4_backbone.q4e (既定)" },
+    { file: "qwen4_backbone_q6.q4e", label: "qwen4_backbone_q6.q4e (省容量 -571MB)" },
+    { file: "qwen4_backbone_q4.q4e", label: "qwen4_backbone_q4.q4e (高速)" }
+  ];
+  const $ = (id) => document.getElementById(id);
+  const messagesEl = $("messages");
+  const inputEl = $("input");
+  let history = [];
+  let controller = null;
+  let cfg = {};
+  let thinkingEnabled = false;
+
+  function safeBridge(fn, fallback) {
+    try {
+      if (typeof Q4E !== "undefined" && typeof Q4E[fn] === "function") {
+        return Q4E[fn].apply(Q4E, Array.prototype.slice.call(arguments, 2));
+      }
+    } catch (e) {}
+    return fallback;
+  }
+
+  function copyCode(text) {
+    if (typeof Q4E !== "undefined" && typeof Q4E.copyText === "function") {
+      Q4E.copyText(text);
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+  }
+
+  function updateThinkButton() {
+    const btn = $("btnThink");
+    btn.textContent = thinkingEnabled ? "思考: ON" : "思考: OFF";
+    btn.classList.toggle("on", thinkingEnabled);
+  }
+
+  function renderBanner(customError) {
+    const banner = $("banner");
+    banner.innerHTML = "";
+    let msg = "";
+    let showCopyGuide = false;
+
+    if (customError) {
+      msg = customError;
+    } else if (cfg.dir_exists === false || cfg.dir_readable === false) {
+      msg = "モデルディレクトリを読み込めません: " + (cfg.model_dir || "") + "（設定またはアプリ領域へ切替えてください）";
+      showCopyGuide = true;
+    } else if (cfg.model_exists === false) {
+      msg = "選択中のバックボーン (" + (cfg.backbone_file || "qwen4_backbone.q4e") + ") が見つかりません: " + (cfg.model_dir || "");
+      showCopyGuide = true;
+    } else if (cfg.running === false && !cfg.starting) {
+      msg = "エンジンが停止しています。再起動またはログを確認してください。";
+    }
+
+    if (!msg) {
+      banner.style.display = "none";
+      return;
+    }
+
+    banner.style.display = "block";
+    const textDiv = document.createElement("div");
+    textDiv.textContent = msg;
+    banner.appendChild(textDiv);
+
+    if (showCopyGuide && cfg.ext_model_dir) {
+      const pre = document.createElement("pre");
+      pre.textContent =
+        "adb shell mkdir -p " + cfg.ext_model_dir + "\n" +
+        "adb push models/qwen4_35b_a3b_q4e/*.q4e " + cfg.ext_model_dir + "/";
+      banner.appendChild(pre);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "banner-actions";
+
+    if (cfg.ext_dir_ready && cfg.ext_model_dir && cfg.model_dir !== cfg.ext_model_dir) {
+      const btnExt = document.createElement("button");
+      btnExt.className = "btn primary sm";
+      btnExt.textContent = "アプリ領域のモデルに切替";
+      btnExt.addEventListener("click", () => {
+        safeBridge("useModelDirAndRestart", null, cfg.ext_model_dir);
+      });
+      actions.appendChild(btnExt);
+    } else if (cfg.default_dir_ready && cfg.default_model_dir && cfg.model_dir !== cfg.default_model_dir) {
+      const btnDef = document.createElement("button");
+      btnDef.className = "btn primary sm";
+      btnDef.textContent = "既定パスに切替";
+      btnDef.addEventListener("click", () => {
+        safeBridge("useModelDirAndRestart", null, cfg.default_model_dir);
+      });
+      actions.appendChild(btnDef);
+    }
+
+    if (cfg.running === false || customError) {
+      const btnRestart = document.createElement("button");
+      btnRestart.className = "btn sm";
+      btnRestart.textContent = "エンジン再起動";
+      btnRestart.addEventListener("click", () => safeBridge("restart", null));
+      actions.appendChild(btnRestart);
+
+      const btnLog = document.createElement("button");
+      btnLog.className = "btn sm";
+      btnLog.textContent = "ログ確認";
+      btnLog.addEventListener("click", openLog);
+      actions.appendChild(btnLog);
+    }
+
+    if (actions.childNodes.length > 0) {
+      banner.appendChild(actions);
+    }
+  }
+
+  function fmtMs(ms) {
+    if (ms == null || isNaN(ms) || ms < 0) return "-";
+    return ms < 1000 ? (Math.round(ms) + "ms") : ((ms / 1000).toFixed(2) + "s");
+  }
+
+  function formatFinishReason(reason) {
+    if (reason === "stop") return { text: "完了 (stop)", cls: "" };
+    if (reason === "length") return { text: "上限到達 (length)", cls: "warn" };
+    if (reason === "abort") return { text: "停止 (abort)", cls: "warn" };
+    if (reason === "error") return { text: "エラー (error)", cls: "bad" };
+    return { text: reason || "完了", cls: "" };
+  }
+
+  function renderMsgStats(el, meta) {
+    if (!meta) return;
+    let st = el.querySelector(".msg-stats");
+    if (!st) {
+      st = document.createElement("div");
+      st.className = "msg-stats";
+      el.appendChild(st);
+    }
+    st.innerHTML = "";
+
+    const r1 = document.createElement("div");
+    r1.className = "st-row";
+    const fr = formatFinishReason(meta.finish_reason);
+    const frSpan = document.createElement("span");
+    frSpan.className = "st-tag" + (fr.cls ? (" " + fr.cls) : "");
+    frSpan.textContent = fr.text;
+    r1.appendChild(frSpan);
+
+    if (meta.prompt_tokens != null || meta.completion_tokens != null) {
+      const tokSpan = document.createElement("span");
+      const inTok = meta.prompt_tokens != null ? meta.prompt_tokens : "?";
+      const outTok = meta.completion_tokens != null ? meta.completion_tokens : "?";
+      tokSpan.textContent = "入力 " + inTok + " / 出力 " + outTok + " tok";
+      r1.appendChild(tokSpan);
+    }
+    if (meta.cache_hit_pct != null) {
+      const cacheSpan = document.createElement("span");
+      cacheSpan.textContent = "cache " + Number(meta.cache_hit_pct).toFixed(0) + "%";
+      r1.appendChild(cacheSpan);
+    }
+    st.appendChild(r1);
+
+    const timeParts = [];
+    if (meta.ttft_ms != null) timeParts.push("TTFT " + fmtMs(meta.ttft_ms));
+    if (meta.prefill_ms != null) {
+      const pfTps = meta.prefill_tok_s != null ? (" (" + Number(meta.prefill_tok_s).toFixed(1) + " tok/s)") : "";
+      timeParts.push("Prefill " + fmtMs(meta.prefill_ms) + pfTps);
+    }
+    if (meta.decode_ms != null) {
+      const dcTps = meta.decode_tok_s != null ? (" (" + Number(meta.decode_tok_s).toFixed(2) + " tok/s)") : "";
+      timeParts.push("Decode " + fmtMs(meta.decode_ms) + dcTps);
+    }
+    if (meta.total_ms != null) timeParts.push("合計 " + fmtMs(meta.total_ms));
+    if (timeParts.length > 0) {
+      const r2 = document.createElement("div");
+      r2.className = "st-row";
+      r2.textContent = timeParts.join(" · ");
+      st.appendChild(r2);
+    }
+  }
+
+  function formatFooterStats(meta) {
+    if (!meta) return "";
+    const fr = formatFinishReason(meta.finish_reason).text;
+    const parts = [fr];
+    if (meta.prompt_tokens != null || meta.completion_tokens != null) {
+      parts.push("in " + (meta.prompt_tokens ?? "?") + " / out " + (meta.completion_tokens ?? "?") + " tok");
+    }
+    if (meta.ttft_ms != null) parts.push("TTFT " + fmtMs(meta.ttft_ms));
+    if (meta.prefill_ms != null) {
+      parts.push("PF " + fmtMs(meta.prefill_ms) +
+        (meta.prefill_tok_s != null ? (" (" + Number(meta.prefill_tok_s).toFixed(1) + "t/s)") : ""));
+    }
+    if (meta.decode_ms != null) {
+      parts.push("DC " + fmtMs(meta.decode_ms) +
+        (meta.decode_tok_s != null ? (" (" + Number(meta.decode_tok_s).toFixed(2) + "t/s)") : ""));
+    }
+    if (meta.total_ms != null) parts.push("計 " + fmtMs(meta.total_ms));
+    if (meta.cache_hit_pct != null) parts.push("cache " + Number(meta.cache_hit_pct).toFixed(0) + "%");
+    return parts.join(" · ");
+  }
+
+  function loadCfg(customError) {
+    try { cfg = JSON.parse(safeBridge("settings", "{}")); } catch (e) { cfg = {}; }
+    if (cfg.thinking !== undefined) {
+      thinkingEnabled = cfg.thinking === "1" || cfg.thinking === "true";
+    } else {
+      try { thinkingEnabled = localStorage.getItem("q4e_thinking") === "1"; } catch (e) {}
+    }
+    updateThinkButton();
+
+    const dot = $("dot");
+    if (cfg.starting) dot.className = "dot warn";
+    else dot.className = "dot " + (cfg.running ? "ok" : "bad");
+
+    const metaEl = $("meta");
+    metaEl.innerHTML = "";
+    const addChip = (text, cls) => {
+      const s = document.createElement("span");
+      s.className = "meta-chip" + (cls ? (" " + cls) : "");
+      s.textContent = text;
+      metaEl.appendChild(s);
+    };
+
+    const activeBe = cfg.active_backend || cfg.backend || "";
+    const npuOn = cfg.npu_active === true || /htp|npu/i.test(activeBe);
+    if (cfg.running) {
+      addChip((npuOn ? "NPU ON: " : "CPU: ") + activeBe, npuOn ? "ok" : "warn");
+    } else if (activeBe) {
+      addChip("backend: " + activeBe, "");
+    }
+
+    const coreBits = [];
+    if (cfg.backbone_file) coreBits.push(cfg.backbone_file.replace(/^qwen4_/, "").replace(/\.q4e$/, ""));
+    if (cfg.threads) coreBits.push(cfg.threads + "T");
+    if (cfg.mtp_active) coreBits.push("MTP K=" + (cfg.mtp || 1));
+    else if (cfg.mtp > 0) coreBits.push("MTP要求K=" + cfg.mtp);
+    else coreBits.push("MTP off");
+    if (coreBits.length) addChip(coreBits.join(" · "), "");
+
+    if (cfg.active_cache_mb != null) {
+      const gb = (cfg.active_cache_mb / 1024).toFixed(cfg.active_cache_mb % 1024 === 0 ? 0 : 1);
+      const autoTag = (cfg.expert_cache_gb === "auto") ? "(自動)" : "";
+      addChip("キャッシュ " + gb + "GB" + autoTag, "");
+    }
+
+    if (cfg.avail_ram_mb != null && cfg.total_ram_mb) {
+      const availGb = (cfg.avail_ram_mb / 1024).toFixed(1);
+      const totalGb = (cfg.total_ram_mb / 1024).toFixed(1);
+      addChip("空きRAM " + availGb + "/" + totalGb + "GB", cfg.avail_ram_mb < 1536 ? "warn" : "");
+    }
+
+    if (cfg.boot_ms > 0) {
+      addChip("起動 " + fmtMs(cfg.boot_ms), "");
+    }
+
+    renderBanner(customError);
+  }
+
+  function saveHistory() {
+    try { localStorage.setItem("q4e_history", JSON.stringify(history)); } catch (e) {}
+  }
+
+  function appendInlineSegments(container, text) {
+    const parts = text.split(/(`[^`\n]+`)/g);
+    for (const part of parts) {
+      if (!part) continue;
+      if (part.length >= 2 && part.startsWith("`") && part.endsWith("`")) {
+        const code = document.createElement("code");
+        code.className = "inline-code";
+        code.textContent = part.slice(1, -1);
+        container.appendChild(code);
+      } else {
+        const span = document.createElement("span");
+        span.className = "txt-seg";
+        span.textContent = part;
+        container.appendChild(span);
+      }
+    }
+  }
+
+  function appendFormattedText(container, text) {
+    if (!text) return;
+    const fenceRe = /```([^\n`]*)\n([\s\S]*?)```/g;
+    let last = 0;
+    let m;
+    while ((m = fenceRe.exec(text)) !== null) {
+      if (m.index > last) {
+        appendInlineSegments(container, text.slice(last, m.index));
+      }
+      const lang = (m[1] || "").trim();
+      const codeText = m[2].replace(/\n$/, "");
+      const wrap = document.createElement("div");
+      wrap.className = "code-block";
+
+      const head = document.createElement("div");
+      head.className = "code-head";
+      const langEl = document.createElement("span");
+      langEl.textContent = lang || "code";
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "btn sm";
+      copyBtn.textContent = "コピー";
+      copyBtn.addEventListener("click", () => copyCode(codeText));
+      head.appendChild(langEl);
+      head.appendChild(copyBtn);
+
+      const pre = document.createElement("pre");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = codeText;
+      pre.appendChild(codeEl);
+
+      wrap.appendChild(head);
+      wrap.appendChild(pre);
+      container.appendChild(wrap);
+      last = fenceRe.lastIndex;
+    }
+    if (last < text.length) {
+      appendInlineSegments(container, text.slice(last));
+    }
+  }
+
+  function splitThinking(raw) {
+    const startIdx = raw.indexOf("<think>");
+    if (startIdx === -1) {
+      const bareEnd = raw.indexOf("</think>");
+      if (bareEnd !== -1) {
+        return {
+          think: raw.slice(0, bareEnd).trim(),
+          closed: true,
+          rest: raw.slice(bareEnd + 8).replace(/^\s*\n/, "").trimStart()
+        };
+      }
+      return { think: null, closed: true, rest: raw };
+    }
+    const before = raw.slice(0, startIdx);
+    const afterStart = raw.slice(startIdx + 7);
+    const endIdx = afterStart.indexOf("</think>");
+    if (endIdx === -1) {
+      return { think: afterStart.trim(), closed: false, rest: before };
+    }
+    const thinkText = afterStart.slice(0, endIdx).trim();
+    const afterEnd = afterStart.slice(endIdx + 8).replace(/^\s*\n/, "");
+    return { think: thinkText, closed: true, rest: (before + afterEnd).trimStart() };
+  }
+
+  function renderAssistantBody(bodyEl, rawText, isStreaming) {
+    const prevOpen = new Map();
+    bodyEl.querySelectorAll("details.think-block").forEach((d, idx) => {
+      prevOpen.set(idx, d.open);
+    });
+    bodyEl.innerHTML = "";
+    const parsed = splitThinking(rawText || "");
+    if (parsed.think !== null && (parsed.think.length > 0 || !parsed.closed)) {
+      const det = document.createElement("details");
+      det.className = "think-block";
+      if (prevOpen.has(0)) {
+        det.open = prevOpen.get(0);
+      } else {
+        det.open = !parsed.closed && isStreaming;
+      }
+      const sum = document.createElement("summary");
+      sum.textContent = parsed.closed
+        ? ("思考プロセス（" + parsed.think.length + "文字）")
+        : "思考中…";
+      const tb = document.createElement("div");
+      tb.className = "think-body";
+      tb.textContent = parsed.think;
+      det.appendChild(sum);
+      det.appendChild(tb);
+      bodyEl.appendChild(det);
+    }
+    appendFormattedText(bodyEl, parsed.rest);
+    if (isStreaming) {
+      const cur = document.createElement("span");
+      cur.className = "cursor";
+      bodyEl.appendChild(cur);
+    }
+  }
+
+  function restoreHistory() {
+    messagesEl.innerHTML = "";
+    try { history = JSON.parse(localStorage.getItem("q4e_history") || "[]"); } catch (e) { history = []; }
+    for (const m of history) addBubble(m.role, m.content, false, m.meta || null);
+    if (history.length === 0) {
+      addBubble("assistant", "こんにちは。q4elite のローカル推論エンジンです。何でも聞いてください。", false, null);
+    }
+    scrollBottom();
+  }
+
+  function addBubble(role, text, persist, meta) {
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    if (role !== "system") {
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = role === "user" ? "あなた" : "q4elite";
+      el.appendChild(who);
+    }
+    const body = document.createElement("div");
+    body.className = "body";
+    if (role === "assistant") {
+      renderAssistantBody(body, text, false);
+    } else {
+      body.textContent = text;
+    }
+    el.appendChild(body);
+    if (role === "assistant" && meta) {
+      renderMsgStats(el, meta);
+    }
+    messagesEl.appendChild(el);
+    if (persist) {
+      const rec = { role, content: text };
+      if (meta) rec.meta = meta;
+      history.push(rec);
+      saveHistory();
+    }
+    return { el, body };
+  }
+
+  function isNearBottom() {
+    return (messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight) < 80;
+  }
+
+  function scrollBottom(force) {
+    if (force || isNearBottom()) {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+  }
+
+  function createStreamView(bodyEl) {
+    bodyEl.innerHTML = "";
+    const det = document.createElement("details");
+    det.className = "think-block";
+    det.style.display = "none";
+    det.open = true;
+    const sum = document.createElement("summary");
+    const tb = document.createElement("div");
+    tb.className = "think-body";
+    det.appendChild(sum);
+    det.appendChild(tb);
+
+    const ans = document.createElement("span");
+    ans.className = "txt-seg";
+    const cur = document.createElement("span");
+    cur.className = "cursor";
+
+    bodyEl.appendChild(det);
+    bodyEl.appendChild(ans);
+    bodyEl.appendChild(cur);
+    return { det, sum, tb, ans, cur, thinkClosedOnce: false };
+  }
+
+  function updateStreamView(sv, rawText) {
+    const parsed = splitThinking(rawText || "");
+    if (parsed.think !== null && (parsed.think.length > 0 || !parsed.closed)) {
+      sv.det.style.display = "";
+      sv.sum.textContent = parsed.closed
+        ? ("思考プロセス（" + parsed.think.length + "文字）")
+        : "思考中…";
+      sv.tb.textContent = parsed.think;
+      if (parsed.closed && !sv.thinkClosedOnce) {
+        sv.det.open = false;
+        sv.thinkClosedOnce = true;
+      }
+    } else {
+      sv.det.style.display = "none";
+    }
+    sv.ans.textContent = parsed.rest;
+  }
+
+  function setBusy(busy) {
+    $("btnSend").disabled = busy;
+    $("btnSend").style.display = busy ? "none" : "";
+    $("btnStop").style.display = busy ? "" : "none";
+    $("input").disabled = busy;
+  }
+
+  function buildApiMessages() {
+    return history.slice(-12).map((m) => {
+      let content = m.content || "";
+      if (m.role === "assistant") {
+        content = content.replace(/<think>[\s\S]*?<\/think>\s*/g, "").trim();
+      }
+      return { role: m.role, content };
+    }).filter((m) => m.content.length > 0);
+  }
+
+  async function runCompletion() {
+    if (controller) return;
+    const bubbleObj = addBubble("assistant", "", false);
+    const bubble = bubbleObj.body;
+    const sv = createStreamView(bubble);
+    scrollBottom(true);
+    let answer = "";
+    let stats = null;
+    let usage = null;
+    let finishReason = null;
+    let flushTimer = null;
+    const flushStream = () => {
+      flushTimer = null;
+      const stick = isNearBottom();
+      updateStreamView(sv, answer);
+      if (stick) scrollBottom(true);
+    };
+    const scheduleFlush = () => {
+      if (!flushTimer) flushTimer = setTimeout(flushStream, 80);
+    };
+    controller = new AbortController();
+    setBusy(true);
+    const t0 = performance.now();
+    let tFirstTok = null;
+    const liveTimer = setInterval(() => {
+      const elapsed = performance.now() - t0;
+      if (tFirstTok != null) {
+        $("stats").textContent = "生成中… " + fmtMs(elapsed) + " · TTFT " + fmtMs(tFirstTok - t0);
+      } else {
+        $("stats").textContent = "Prefill 中… " + fmtMs(elapsed);
+      }
+    }, 250);
+    $("stats").textContent = "Prefill 中…";
+
+    try {
+      const res = await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: "qwen4",
+          messages: buildApiMessages(),
+          enable_thinking: thinkingEnabled,
+          stream: true,
+          max_tokens: parseInt(cfg.max_tokens || "512", 10),
+          temperature: parseFloat(cfg.temperature || "0"),
+          top_p: 0.95,
+          top_k: 20
+        })
+      });
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buf = "";
+      let done = false;
+      while (!done) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buf += decoder.decode(chunk.value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          for (const line of block.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            const payload = line.slice(6).trim();
+            if (payload === "[DONE]") { done = true; continue; }
+            let obj;
+            try { obj = JSON.parse(payload); } catch (e) { continue; }
+            if (obj.usage) usage = obj.usage;
+            if (obj.q4elite_stats) stats = obj.q4elite_stats;
+            const choice = obj.choices && obj.choices[0];
+            if (choice && choice.finish_reason) finishReason = choice.finish_reason;
+            const delta = choice && choice.delta;
+            if (delta && typeof delta.content === "string" && delta.content.length) {
+              if (tFirstTok === null) tFirstTok = performance.now();
+              answer += delta.content;
+              scheduleFlush();
+            }
+          }
+        }
+      }
+      if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+      const stickEnd = isNearBottom();
+      renderAssistantBody(bubble, answer, false);
+      const totalClientMs = performance.now() - t0;
+      const meta = {
+        finish_reason: (stats && stats.finish_reason) || finishReason || "stop",
+        prompt_tokens: (usage && usage.prompt_tokens != null) ? usage.prompt_tokens : (stats ? stats.prompt_tokens : null),
+        completion_tokens: (usage && usage.completion_tokens != null) ? usage.completion_tokens : (stats ? stats.completion_tokens : null),
+        ttft_ms: (stats && stats.ttft_ms != null) ? stats.ttft_ms : (tFirstTok != null ? (tFirstTok - t0) : totalClientMs),
+        prefill_ms: stats && stats.prefill_ms != null ? stats.prefill_ms : null,
+        decode_ms: stats && stats.decode_ms != null ? stats.decode_ms : null,
+        total_ms: (stats && stats.total_ms != null) ? stats.total_ms : totalClientMs,
+        prefill_tok_s: stats && stats.prefill_tok_s != null ? stats.prefill_tok_s : null,
+        decode_tok_s: stats && stats.decode_tok_s != null ? stats.decode_tok_s : null,
+        cache_hit_pct: stats && stats.cache_hit_pct != null ? stats.cache_hit_pct : null
+      };
+      renderMsgStats(bubbleObj.el, meta);
+      if (stickEnd) scrollBottom(true);
+      history.push({ role: "assistant", content: answer, meta });
+      saveHistory();
+      $("stats").textContent = formatFooterStats(meta);
+      loadCfg();
+    } catch (e) {
+      if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
+      if (e.name === "AbortError") {
+        const abortMs = performance.now() - t0;
+        const abortMeta = {
+          finish_reason: "abort",
+          ttft_ms: tFirstTok != null ? (tFirstTok - t0) : null,
+          total_ms: abortMs
+        };
+        renderAssistantBody(bubble, answer + (answer ? "\n[停止しました]" : "[停止しました]"), false);
+        renderMsgStats(bubbleObj.el, abortMeta);
+        if (answer) { history.push({ role: "assistant", content: answer, meta: abortMeta }); saveHistory(); }
+        $("stats").textContent = formatFooterStats(abortMeta);
+        loadCfg();
+      } else {
+        bubbleObj.el.classList.add("system");
+        bubble.innerHTML = "";
+        const errText = document.createElement("div");
+        errText.className = "txt-seg";
+        errText.textContent = "エラー: " + e.message + "\nエンジンログを確認するか、再試行・再起動してください。";
+        bubble.appendChild(errText);
+
+        const acts = document.createElement("div");
+        acts.className = "err-actions";
+
+        const btnRetry = document.createElement("button");
+        btnRetry.className = "btn primary sm";
+        btnRetry.textContent = "再試行";
+        btnRetry.addEventListener("click", () => {
+          bubbleObj.el.remove();
+          runCompletion();
+        });
+        acts.appendChild(btnRetry);
+
+        const btnRestart = document.createElement("button");
+        btnRestart.className = "btn sm";
+        btnRestart.textContent = "エンジン再起動";
+        btnRestart.addEventListener("click", () => safeBridge("restart", null));
+        acts.appendChild(btnRestart);
+
+        const btnLog = document.createElement("button");
+        btnLog.className = "btn sm";
+        btnLog.textContent = "ログ";
+        btnLog.addEventListener("click", openLog);
+        acts.appendChild(btnLog);
+
+        bubble.appendChild(acts);
+        $("stats").textContent = "エラー";
+        loadCfg();
+      }
+    } finally {
+      clearInterval(liveTimer);
+      controller = null;
+      setBusy(false);
+      inputEl.focus();
+    }
+  }
+
+  async function send() {
+    const text = inputEl.value.trim();
+    if (!text || controller) return;
+    inputEl.value = "";
+    inputEl.style.height = "auto";
+    addBubble("user", text, true);
+    scrollBottom();
+    await runCompletion();
+  }
+
+  function stop() {
+    if (controller) controller.abort();
+  }
+
+  function refreshDirProbe(dir, selectedBackbone) {
+    let probe = {};
+    try { probe = JSON.parse(safeBridge("probeDir", "{}", dir || "")); } catch (e) {}
+    const bbMap = probe.backbones || {};
+    const sel = $("setBackbone");
+    const current = selectedBackbone || sel.value || cfg.backbone_file || "qwen4_backbone.q4e";
+    sel.innerHTML = "";
+    let availableCount = 0;
+    for (const opt of BACKBONE_OPTIONS) {
+      const exists = !!bbMap[opt.file];
+      if (exists) availableCount++;
+      const o = document.createElement("option");
+      o.value = opt.file;
+      o.textContent = opt.label + (exists ? " [配置済]" : " [未配置]");
+      sel.appendChild(o);
+    }
+    sel.value = current;
+    if (!sel.value) sel.value = "qwen4_backbone.q4e";
+
+    const dirStatus = probe.dir_exists ? (probe.dir_readable ? "OK" : "読取不可(SELinux等)") : "なし";
+    $("setModelHint").textContent =
+      "dir=" + dirStatus +
+      " / backbone=" + (availableCount > 0 ? (availableCount + "種配置済") : "なし") +
+      " / mtp=" + (probe.mtp_exists ? "OK" : "なし");
+  }
+
+  function updateCacheUi() {
+    const isAuto = $("setCacheAuto").checked;
+    const slider = $("setCacheSlider");
+    slider.disabled = isAuto;
+    slider.style.opacity = isAuto ? "0.4" : "1";
+    const availGb = cfg.avail_ram_mb ? (cfg.avail_ram_mb / 1024).toFixed(1) : "?";
+    const totalGb = cfg.total_ram_mb ? (cfg.total_ram_mb / 1024).toFixed(1) : "?";
+    if (isAuto) {
+      const estMb = cfg.avail_ram_mb
+        ? Math.max(2048, Math.min(10240, Math.floor((cfg.avail_ram_mb * 0.65) / 256) * 256))
+        : 2048;
+      $("setCacheVal").textContent = "自動 (約 " + (estMb / 1024).toFixed(1) + " GB)";
+    } else {
+      $("setCacheVal").textContent = slider.value + " GB";
+    }
+    $("setCacheHint").textContent =
+      "現在の空き RAM: " + availGb + " GB / 合計 " + totalGb + " GB（0=キャッシュなし・大きすぎると LMK で終了される場合があります）";
+  }
+
+  function openSettings() {
+    loadCfg();
+    const curDir = cfg.model_dir || "";
+    $("setModelDir").value = curDir;
+    $("setBackend").value = cfg.backend || "hybrid";
+    $("setThreads").value = cfg.threads || 6;
+    $("setMtp").value = String(cfg.mtp != null ? cfg.mtp : 0);
+    $("setTemp").value = cfg.temperature || "0.0";
+    $("setMaxTokens").value = cfg.max_tokens || "512";
+    const cachePref = cfg.expert_cache_gb || "auto";
+    const isAuto = cachePref === "auto";
+    $("setCacheAuto").checked = isAuto;
+    $("setCacheSlider").value = isAuto
+      ? String(Math.min(10, Math.max(0, Math.round((cfg.active_cache_mb || 4096) / 1024))))
+      : String(Math.min(10, Math.max(0, parseInt(cachePref, 10) || 0)));
+    updateCacheUi();
+
+    const qp = $("quickPaths");
+    qp.innerHTML = "";
+    const candidates = [];
+    if (cfg.default_model_dir) {
+      candidates.push({
+        label: "既定 (/data/local/tmp)" + (cfg.default_dir_ready ? " [配置済]" : ""),
+        dir: cfg.default_model_dir
+      });
+    }
+    if (cfg.ext_model_dir) {
+      candidates.push({
+        label: "アプリ領域 (sdcard)" + (cfg.ext_dir_ready ? " [配置済]" : ""),
+        dir: cfg.ext_model_dir
+      });
+    }
+    for (const c of candidates) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn sm";
+      b.textContent = c.label;
+      b.addEventListener("click", () => {
+        $("setModelDir").value = c.dir;
+        refreshDirProbe(c.dir);
+      });
+      qp.appendChild(b);
+    }
+
+    refreshDirProbe(curDir, cfg.backbone_file || "qwen4_backbone.q4e");
+    $("settingsModal").classList.add("open");
+  }
+
+  function saveSettings() {
+    const newDir = $("setModelDir").value.trim();
+    const newBackbone = $("setBackbone").value;
+    const newBackend = $("setBackend").value;
+    const newThreads = String($("setThreads").value || "6");
+    const newMtp = String($("setMtp").value || "0");
+    const newCacheGb = $("setCacheAuto").checked ? "auto" : String($("setCacheSlider").value || "0");
+    const newTemp = String($("setTemp").value || "0.0");
+    const newMaxTokens = String($("setMaxTokens").value || "512");
+
+    const needRestart =
+      !cfg.running ||
+      newDir !== (cfg.model_dir || "") ||
+      newBackbone !== (cfg.backbone_file || "qwen4_backbone.q4e") ||
+      newBackend !== (cfg.backend || "hybrid") ||
+      newThreads !== String(cfg.threads || 6) ||
+      newMtp !== String(cfg.mtp != null ? cfg.mtp : 0) ||
+      newCacheGb !== (cfg.expert_cache_gb || "auto");
+
+    safeBridge("save", null, "model_dir", newDir);
+    safeBridge("save", null, "backbone_file", newBackbone);
+    safeBridge("save", null, "backend", newBackend);
+    safeBridge("save", null, "threads", newThreads);
+    safeBridge("save", null, "mtp", newMtp);
+    safeBridge("save", null, "expert_cache_gb", newCacheGb);
+    safeBridge("save", null, "temperature", newTemp);
+    safeBridge("save", null, "max_tokens", newMaxTokens);
+    $("settingsModal").classList.remove("open");
+
+    if (needRestart) {
+      safeBridge("restart", null);
+    } else {
+      loadCfg();
+      safeBridge("toast", null, "設定を保存しました");
+    }
+  }
+
+  function openLog() {
+    $("logText").textContent = safeBridge("logTail", "(ログ取得不可)");
+    $("logModal").classList.add("open");
+  }
+
+  window.onEngineState = function (state, message) {
+    const ov = $("restartingOverlay");
+    if (state === "restarting") {
+      $("overlayMsg").textContent = message || "エンジンを再起動しています…";
+      ov.classList.add("open");
+      $("dot").className = "dot warn";
+    } else if (state === "ready") {
+      ov.classList.remove("open");
+      loadCfg();
+      safeBridge("toast", null, "エンジンの準備ができました");
+    } else if (state === "error") {
+      ov.classList.remove("open");
+      loadCfg(message || "エンジン起動エラー");
+    }
+  };
+
+  $("btnSend").addEventListener("click", send);
+  $("btnStop").addEventListener("click", stop);
+  $("btnSettings").addEventListener("click", openSettings);
+  $("btnSaveSettings").addEventListener("click", saveSettings);
+  $("setModelDir").addEventListener("input", () => refreshDirProbe($("setModelDir").value.trim()));
+  $("setCacheAuto").addEventListener("change", updateCacheUi);
+  $("setCacheSlider").addEventListener("input", updateCacheUi);
+  let clearConfirmTimer = null;
+  function resetClearBtn() {
+    if (clearConfirmTimer) { clearTimeout(clearConfirmTimer); clearConfirmTimer = null; }
+    const btn = $("btnClear");
+    btn.textContent = "消去";
+    btn.style.borderColor = "";
+    btn.style.color = "";
+  }
+
+  $("btnThink").addEventListener("click", () => {
+    thinkingEnabled = !thinkingEnabled;
+    safeBridge("save", null, "thinking", thinkingEnabled ? "1" : "0");
+    try { localStorage.setItem("q4e_thinking", thinkingEnabled ? "1" : "0"); } catch (e) {}
+    updateThinkButton();
+    safeBridge("toast", null, thinkingEnabled ? "思考モード: ON" : "思考モード: OFF");
+  });
+  $("btnClear").addEventListener("click", () => {
+    if (controller) controller.abort();
+    const btn = $("btnClear");
+    if (!clearConfirmTimer) {
+      btn.textContent = "本当に消去?";
+      btn.style.borderColor = "var(--danger)";
+      btn.style.color = "#ffb4b4";
+      clearConfirmTimer = setTimeout(resetClearBtn, 3000);
+      return;
+    }
+    resetClearBtn();
+    history = [];
+    saveHistory();
+    messagesEl.innerHTML = "";
+    $("stats").textContent = "";
+    addBubble("assistant", "会話をリセットしました。", false);
+    safeBridge("toast", null, "会話履歴を消去しました");
+  });
+  $("btnLog").addEventListener("click", openLog);
+  $("btnRefreshLog").addEventListener("click", () => {
+    $("logText").textContent = safeBridge("logTail", "(ログ取得不可)");
+  });
+  $("btnCopyLog").addEventListener("click", () => {
+    copyCode($("logText").textContent || "");
+  });
+  $("btnCloseLog").addEventListener("click", () => $("logModal").classList.remove("open"));
+  document.querySelectorAll(".modal").forEach((m) => {
+    m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+  });
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+  });
+  inputEl.addEventListener("input", () => {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(140, inputEl.scrollHeight) + "px";
+  });
+
+  loadCfg();
+  restoreHistory();
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
